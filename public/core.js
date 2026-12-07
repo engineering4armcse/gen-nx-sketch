@@ -549,7 +549,7 @@ function beamEdges(runs, verts, model, k, outlineOf) {
     r.lines = [];
     for (const seg of [...r.raw, ...r.caps]) {
       const sb = bbox(seg), cuts = [];
-      for (const c of cutters) if (c.own !== r && c.box[0] < sb[2] && c.box[2] > sb[0] && c.box[1] < sb[3] && c.box[3] > sb[1]) { const iv = clipInside(seg, c.pts, 1e-3); if (iv) cuts.push(iv); }
+      for (const c of cutters) if (c.own !== r && c.box[0] < sb[2] && c.box[2] > sb[0] && c.box[1] < sb[3] && c.box[3] > sb[1]) { const iv = clipInside(seg, c.pts, CLIP_EPS); if (iv) cuts.push(iv); }
       for (const [t0, t1] of keepParts(cuts)) {
         const P = t => [seg[0][0] + (seg[1][0] - seg[0][0]) * t, seg[0][1] + (seg[1][1] - seg[0][1]) * t];
         if ((t1 - t0) * Math.hypot(seg[1][0] - seg[0][0], seg[1][1] - seg[0][1]) > 1e-4) r.lines.push([P(t0), P(t1)]);
@@ -565,7 +565,10 @@ function convexHull(pts) { // monotone chain, counter-clockwise
   const half = list => { const h = []; for (const p of list) { while (h.length >= 2 && cr(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop(); h.push(p); } h.pop(); return h; };
   return [...half(P), ...half([...P].reverse())];
 }
-// Cyrus-Beck: the part [t0, t1] of segment ab strictly inside convex polygon (ccw), shrunk by eps; null if none
+// Cyrus-Beck: the part [t0, t1] of segment ab strictly inside convex polygon (ccw), shrunk by eps; null if none.
+// eps (m) only keeps an edge lying on a face (beam side flush with a column face) from being cut by rounding; it also
+// moves every cut that far into the cutter, so it is kept far below drawing precision (was 1 mm, seen in the DXF).
+const CLIP_EPS = 1e-9;
 function clipInside([a, b], poly, eps) {
   let t0 = 0, t1 = 1;
   const dx = b[0] - a[0], dy = b[1] - a[1];

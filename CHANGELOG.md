@@ -2,6 +2,12 @@
 
 Newest first. *Requested by* is who asked for the change, *edited by* who made it. The same list is in `public/changelog.js` and on the start page.
 
+## 3.36 (2026-12-07)
+
+Requested by Arnold · edited by Claude
+
+- Beam plans: beam edge lines now stop exactly at the face of the column, wall or beam they run into. They used to run 1 mm inside it, which showed in CAD after the DXF export. The 1 mm pieces left between two touching columns / beams and the thin slivers where an inclined beam meets another at a small angle are gone too.
+
 ## 3.35 (2026-11-18)
 
 Requested by Arnold · edited by Claude
