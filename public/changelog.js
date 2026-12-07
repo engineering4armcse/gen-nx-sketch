@@ -1,7 +1,10 @@
 // Version log: newest first. "by" is the person who asked for the change, "editor" who made it.
 // Add an entry for every release, and bump VERSION with it.
-export const VERSION = "3.35";
+export const VERSION = "3.36";
 export const CHANGELOG = [
+  { version: "3.36", date: "2026-12-07", by: "Arnold", editor: "Claude", changes: [
+    "Beam plans: beam edge lines now stop exactly at the face of the column, wall or beam they run into. They used to run 1 mm inside it, which showed in CAD after the DXF export. The 1 mm pieces left between two touching columns / beams and the thin slivers where an inclined beam meets another at a small angle are gone too.",
+  ] },
   { version: "3.35", date: "2026-11-18", by: "Arnold", editor: "Claude", changes: [
     "3D model: new Section plane menu, as in SketchUp. Tick Cut the model to slice the structure with a plane across X, Y or Z and look inside; move it with the slider, type its position in m, or drag the orange frame of the plane in the view. Flip keeps the other side.",
     "Snap puts the plane 1.2 m above a level (plan cut) or 0.5 m in front of a grid line. Section fill draws the cut faces of members dark; Show plane hides the orange plane and keeps the cut. Members, names and hover tips on the cut-away side are left out. Also in the exported 3D HTML.",
