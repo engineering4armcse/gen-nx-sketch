@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potongan 3D · Gen NX Sketch</title>
+<link rel="icon" href="../logo.svg">
+<style>
+@font-face { font-family: Geist; src: url(../vendor/fonts/geist-sans-latin-400-normal.woff2) format("woff2"); font-weight: 400; }
+@font-face { font-family: Geist; src: url(../vendor/fonts/geist-sans-latin-600-normal.woff2) format("woff2"); font-weight: 600; }
+@font-face { font-family: GeistMono; src: url(../vendor/fonts/geist-mono-latin-400-normal.woff2) format("woff2"); }
+:root { --paper: #f6f4ef; --ink: #23211d; --mute: #77716a; --line: #d9d4ca; --accent: #b33a2e; --panel: #fffdf9; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; font: 13px/1.45 Geist, system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+#app { display: grid; grid-template-columns: 340px 1fr; grid-template-rows: 100%; height: 100vh; overflow: hidden; }
+aside { border-right: 1px solid var(--line); background: var(--panel); overflow: auto; padding: 14px 14px 40px; }
+h1 { font-size: 15px; margin: 0 0 2px; font-weight: 600; }
+.sub { color: var(--mute); margin: 0 0 12px; }
+h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin: 18px 0 6px; font-weight: 600; }
+button, .btn { font: inherit; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 6px; padding: 6px 10px; cursor: pointer; transition: background-color .15s, border-color .15s; }
+button:hover { border-color: #b9b2a6; background: #faf8f3; }
+button:active { transform: scale(.98); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+button.primary:hover { background: #3a3631; }
+button.on { border-color: var(--accent); color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; }
+input, select { font: inherit; border: 1px solid var(--line); border-radius: 5px; padding: 4px 6px; background: #fff; min-width: 0; }
+input[type=number] { font-family: GeistMono, monospace; font-variant-numeric: tabular-nums; }
+.row { display: flex; gap: 6px; align-items: center; margin: 5px 0; flex-wrap: wrap; }
+.row label { color: var(--mute); min-width: 0; }
+.drop { border: 1.5px dashed var(--line); border-radius: 8px; padding: 14px; text-align: center; color: var(--mute); cursor: pointer; }
+.drop.hot { border-color: var(--accent); color: var(--accent); }
+.status { font-size: 12px; color: var(--mute); margin-top: 6px; min-height: 18px; }
+.status.err { color: var(--accent); }
+.cut { border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin: 8px 0; background: #fff; }
+.cut.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.cut .head { display: flex; gap: 6px; align-items: center; }
+.cut .head input { width: 44px; font-weight: 600; text-align: center; }
+.cut .head .grow { flex: 1; color: var(--mute); font-size: 12px; }
+.cut .row input[type=number] { width: 82px; }
+.cut .row label:first-child { min-width: 64px; }
+table { border-collapse: collapse; width: 100%; font-size: 12px; }
+th, td { border-bottom: 1px solid var(--line); padding: 3px 4px; text-align: left; }
+th { color: var(--mute); font-weight: 400; }
+td input { width: 78px; padding: 2px 4px; }
+td.n { font-family: GeistMono, monospace; text-align: right; }
+.sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+main { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) 38%; min-width: 0; min-height: 0; height: 100%; overflow: hidden; }
+.bar { display: flex; gap: 6px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+.bar .hint { color: var(--mute); margin-left: auto; font-size: 12px; }
+#view { position: relative; min-height: 0; overflow: hidden; }
+#view canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+#tip { position: absolute; pointer-events: none; background: rgba(35,33,29,.92); color: #fff; padding: 4px 8px; border-radius: 5px; font-size: 12px; display: none; white-space: nowrap; }
+#prev { border-top: 1px solid var(--line); background: #24221f; position: relative; min-height: 0; overflow: hidden; }
+#prev svg { width: 100%; height: 100%; display: block; }
+#prev .cap { position: absolute; left: 10px; top: 6px; color: #cfc9bf; font-size: 12px; }
+.empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mute); text-align: center; padding: 20px; }
+.tabs { display: flex; gap: 4px; margin-top: 14px; }
+.tabs button { flex: 1; }
+.hidden { display: none !important; }
+kbd { font-family: GeistMono, monospace; font-size: 11px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: #fff; }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <h1>Potongan dari model 3D</h1>
+    <p class="sub">Buka DXF 3D, tentukan garis potong, unduh DXF potongan ber-ID.</p>
+
+    <div id="drop" class="drop" tabindex="0" role="button" aria-label="Buka file DXF 3D">
+      <b>Buka DXF 3D</b><br>klik atau seret file ke sini<br><span style="font-size:11px">AutoCAD: SAVEAS → DXF 2013 atau lebih baru</span>
+    </div>
+    <input id="file" type="file" accept=".dxf" class="hidden">
+    <div id="status" class="status" aria-live="polite"></div>
+
+    <div class="tabs" role="tablist">
+      <button id="tabCut" class="on" role="tab" aria-selected="true">Potongan</button>
+      <button id="tabId" role="tab" aria-selected="false">Daftar ID</button>
+      <button id="tabLv" role="tab" aria-selected="false">Level</button>
+    </div>
+
+    <section id="pCut">
+      <h2>Garis potong</h2>
+      <div class="row">
+        <button id="addX">+ Sejajar X</button>
+        <button id="addY">+ Sejajar Y</button>
+        <button id="addFree" title="Klik dua titik di denah">+ Klik 2 titik</button>
+      </div>
+      <div id="cuts"></div>
+      <h2>Keluaran</h2>
+      <div class="row"><button id="export" class="primary" disabled>Unduh DXF potongan</button></div>
+      <p class="sub" style="margin-top:8px">Format mengikuti contoh kantor: leader titik + MTEXT DIM 100, layer TEXT GIRDER / TEXT BEAM / TEXT KOLOM / TEXT PILECAP, pelat dengan TRIANGLE ELEV, level LANTAI + SFL, grid bubble dan dimensi.</p>
+    </section>
+
+    <section id="pId" class="hidden">
+      <h2>ID per tipe dan ukuran</h2>
+      <p class="sub">ID dibuat otomatis (G23 = balok induk 200×300, S12 = pelat 120). Ubah di sini, berlaku untuk semua elemen dengan ukuran yang sama. Klik elemen di 3D untuk melihat ID-nya.</p>
+      <div id="ids"></div>
+    </section>
+
+    <section id="pLv" class="hidden">
+      <h2>Level</h2>
+      <p class="sub">Diambil dari elevasi atas pelat. Nama dan elevasi bisa diubah.</p>
+      <div id="levels"></div>
+      <div class="row"><button id="addLv">+ Level</button></div>
+    </section>
+  </aside>
+
+  <main>
+    <div class="bar">
+      <button id="v3d" class="on">3D</button>
+      <button id="vTop">Denah (atas)</button>
+      <button id="vFit">Pas layar</button>
+      <label style="margin-left:8px"><input type="checkbox" id="xray"> Transparan</label>
+      <span class="hint" id="hint">Putar: drag kiri · Geser: drag kanan · Zoom: scroll</span>
+    </div>
+    <div id="view"><div id="tip"></div><div class="empty" id="empty">Belum ada model.<br>Buka file DXF 3D dari AutoCAD.</div></div>
+    <div id="prev"><span class="cap" id="prevCap">Pratinjau potongan</span></div>
+  </main>
+</div>
+<script src="../vendor/three.min.js"></script>
+<script src="../vendor/OrbitControls.js"></script>
+<script src="template.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
