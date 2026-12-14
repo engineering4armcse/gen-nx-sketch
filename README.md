@@ -15,6 +15,14 @@ Web app that reads a MIDAS Gen NX model through the MIDAS API and draws sketch p
 - **3D section plane:** *Section plane* in the 3D toolbar cuts the model across X, Y or Z, as in SketchUp. Move it with the slider, the m box, Snap (1.2 m above a level, 0.5 m in front of a grid line) or by dragging its orange frame; Flip keeps the other side, Section fill shows the cut faces dark.
 - **Project file:** *Save project* (Ctrl+S) keeps the model, the rebar edits and the project settings in one `<Project>_project.json`. See *Saving projects* below.
 
+## Potongan 3D (sections from a 3D model)
+
+`/potongan3d/` opens a 3D structure DXF from AutoCAD (3D solids; save as DXF 2013 or newer), shows it in 3D, lets you draw cut lines (parallel to X, parallel to Y, or two clicks on the plan) with a view depth, and downloads the sections as one DXF in the office format: leaders with a dot and MTEXT (DIM 100), layers TEXT GIRDER / TEXT BEAM / TEXT KOLOM / TEXT PILECAP, slabs labelled with TRIANGLE ELEV, level marks (LANTAI n, SFL), grid bubbles and dimensions.
+
+- **IDs** are made from type and size (G23 = girder 200x300, B = secondary beam, FG/FB = ground beams, K = column, S12/FS12 = slab 120, W20 = wall 200, pile caps keep their block name). They can be renamed per size in *Daftar ID*.
+- **Levels** come from slab tops and can be renamed in *Level*.
+- Offline single file: `node public/potongan3d/build-single.mjs Potongan3D.html`.
+
 ## Rebar detail
 
 - Reads Gen NX *Modify Beam Rebar Data* (`/db/REBB`), *Modify Column Rebar Data* (`/db/REBC`) and *Rebar Input for Checking* (`/db/RCHK`), drawn as schedule tables.
