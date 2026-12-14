@@ -265,8 +265,11 @@ async function openFile(f) {
   if (!f) return; status(`Membaca ${f.name} (${(f.size / 1e6).toFixed(1)} MB)…`);
   await new Promise(r => setTimeout(r, 30));
   try {
-    const txt = await f.text();
-    if (!/(^|\n)\s*0\s*\r?\n\s*SECTION/.test(txt.slice(0, 4000))) throw new Error("Bukan file DXF teks (DXF biner belum didukung).");
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    const kind = P.sniff(bytes);
+    if (kind.kind === "dwg") throw new Error(`Ini file DWG (${kind.version}), belum bisa dibaca langsung. Di AutoCAD: SAVEAS → pilih "AutoCAD 2018 DXF" (teks atau biner), lalu buka DXF-nya di sini.`);
+    if (kind.kind === "unknown") throw new Error("File ini tidak dikenali sebagai DXF. Di AutoCAD: SAVEAS → AutoCAD 2018 DXF.");
+    const txt = kind.kind === "dxf-binary" ? bytes : new TextDecoder("utf-8").decode(bytes);
     const m = P.loadModel(txt);
     if (!m.items.length) throw new Error(m.warn.noData ? "Solid 3D ditemukan tapi datanya kosong. Simpan ulang sebagai DXF 2013 atau lebih baru." : "Tidak ada solid 3D di file ini.");
     P.classify(m); S.model = m; S.items = m.items; S.over = {};

@@ -18,13 +18,53 @@ function* pairs(text) {
   }
 }
 
-function readDxf(text) {
+const BIN_SIG = "AutoCAD Binary DXF\r\n\x1a\x00";
+function inRanges(c, rs) { for (const [a, b] of rs) if (c >= a && c <= b) return true; return false; }
+const R_DBL = [[10, 59], [110, 149], [210, 239], [460, 469], [1010, 1059]];
+const R_I16 = [[60, 79], [170, 179], [270, 289], [370, 389], [400, 409], [1060, 1070]];
+const R_I32 = [[90, 99], [420, 459], [1071, 1071]];
+const R_I64 = [[160, 169]];
+// Binary DXF (AutoCAD SAVEAS > DXF with the "binary" option): yields the same [code, value] pairs as the text reader.
+function* pairsBinary(bytes) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const head = new TextDecoder("latin1").decode(bytes.subarray(22, 1024));
+  const vi = head.indexOf("$ACADVER"); let ver = "AC1009";
+  if (vi >= 0) { const m = head.slice(vi).match(/AC10\d\d/); if (m) ver = m[0]; }
+  const r12 = ver <= "AC1009"; const dec = new TextDecoder(ver >= "AC1021" ? "utf-8" : "windows-1252");
+  let i = 22; const n = bytes.length;
+  while (i < n) {
+    let code = bytes[i];
+    if (r12) { if (code === 255) { code = bytes[i + 1] | (bytes[i + 2] << 8); i += 3; } else i += 1; }
+    else { code = code | (bytes[i + 1] << 8); i += 2; }
+    let v;
+    if ((code >= 310 && code <= 319) || code === 1004) { const len = bytes[i++]; let h = ""; for (let k = 0; k < len; k++) h += bytes[i + k].toString(16).padStart(2, "0"); i += len; v = h.toUpperCase(); }
+    else if (inRanges(code, R_I16)) { v = dv.getInt16(i, true); i += 2; }
+    else if (inRanges(code, R_DBL)) { v = dv.getFloat64(i, true); i += 8; }
+    else if (inRanges(code, R_I32)) { v = dv.getInt32(i, true); i += 4; }
+    else if (inRanges(code, R_I64)) { v = Number(dv.getBigInt64(i, true)); i += 8; }
+    else if (code >= 290 && code <= 299) { v = bytes[i]; i += 1; }
+    else { let e = i; while (e < n && bytes[e] !== 0) e++; v = dec.decode(bytes.subarray(i, e)); i = e + 1; }
+    yield [code, typeof v === "string" ? v : String(v)];
+  }
+}
+// What kind of file is this? -> {kind: "dxf-text"|"dxf-binary"|"dwg"|"unknown", version}
+function sniff(bytes) {
+  const s = new TextDecoder("latin1").decode(bytes.subarray(0, 22));
+  if (s === BIN_SIG) return { kind: "dxf-binary" };
+  if (/^AC10\d\d/.test(s)) return { kind: "dwg", version: s.slice(0, 6) };
+  const t = new TextDecoder("latin1").decode(bytes.subarray(0, 8000));
+  if (/(^|\n)\s*0\s*\r?\n\s*SECTION/.test(t.replace(/^\uFEFF|^\xEF\xBB\xBF/, "")) || /(^|\n)\s*999\s*\r?\n/.test(t)) return { kind: "dxf-text" };
+  return { kind: "unknown" };
+}
+
+function readDxf(input) {
   const blocks = {}; const model = []; const acds = {};
   let section = null, cur = null, list = null, block = null, expectName = false;
   let acdsHandle = null, acdsInData = false, acdsHex = [];
   const flushAcds = () => { if (acdsHandle && acdsHex.length) acds[acdsHandle] = acdsHex.join(""); acdsHandle = null; acdsInData = false; acdsHex = []; };
   const pushCur = () => { if (cur && list) list.push(cur); cur = null; };
-  for (const [c, v] of pairs(text)) {
+  const src = typeof input === "string" ? pairs(input) : pairsBinary(input);
+  for (const [c, v] of src) {
     if (c === 0) {
       if (v === "SECTION") { pushCur(); expectName = true; continue; }
       if (v === "ENDSEC") { pushCur(); if (section === "ACDSDATA") flushAcds(); section = null; list = null; continue; }
@@ -254,8 +294,8 @@ function hull3(P) {
 }
 
 /* ---------------- load model ---------------- */
-function loadModel(text) {
-  const dx = readDxf(text);
+function loadModel(input) {
+  const dx = readDxf(input);
   const items = []; const warn = { sat: 0, fail: 0, noData: 0 };
   const visit = (ents, M, top, depth) => {
     if (depth > 12) return;
@@ -672,6 +712,6 @@ function dimH(D, xa, xb, y) {
   D.ent("TEXT", "DIMENSION", "AcDbText", [10, (xa + xb) / 2, 20, y + 100, 30, 0, 40, 200, 1, String(Math.round(xb - xa)), 41, 0.8, 7, "DIM 100", 72, 1, 11, (xa + xb) / 2, 21, y + 100, 31, 0, 100, "AcDbText", 73, 0], [62, 7]);
 }
 
-const API = { readDxf, loadModel, classify, detectLevels, section, frame, writeSectionsDxf, TYPE_INFO, autoId, parseSab, bodiesFromAcis, hull3 };
+const API = { sniff, readDxf, loadModel, classify, detectLevels, section, frame, writeSectionsDxf, TYPE_INFO, autoId, parseSab, bodiesFromAcis, hull3 };
 if (typeof module !== "undefined" && module.exports) module.exports = API; else root.P3D = API;
 })(typeof globalThis !== "undefined" ? globalThis : this);
